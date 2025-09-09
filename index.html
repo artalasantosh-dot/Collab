@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SG paradise — Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --bg:#0f1724; /* dark navy */
+      --card:#0b1220;
+      --muted:#9aa4b2;
+      --accent:#ff6b35; /* orange */
+      --glass: rgba(255,255,255,0.03);
+      --success: #16a34a;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;color:#e6eef6;background:linear-gradient(180deg,#041022 0%, #071029 100%);}
+    a{color:inherit}
+
+    /* Layout */
+    .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh;}
+    .sidebar{background:linear-gradient(180deg,#071227, #041223);padding:18px;border-right:1px solid rgba(255,255,255,0.03);}
+    .brand{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+    .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#ff9b6b);display:flex;align-items:center;justify-content:center;font-weight:700;color:white}
+    .brand h1{font-size:16px;margin:0}
+    .nav{margin-top:12px}
+    .nav a{display:flex;gap:10px;padding:10px;border-radius:8px;color:var(--muted);text-decoration:none;margin-bottom:6px}
+    .nav a.active{background:var(--glass);color:#fff}
+
+    .main{padding:22px}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    .search{display:flex;gap:8px;align-items:center;background:rgba(255,255,255,0.03);padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+    .search input{background:transparent;border:0;outline:none;color:#d9e6f2}
+    .user{display:flex;gap:12px;align-items:center}
+    .avatar{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#06b6d4);display:flex;align-items:center;justify-content:center;color:#fff}
+
+    /* Cards */
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    .card h3{margin:0;font-size:13px;color:var(--muted)}
+    .card p{margin:6px 0 0;font-size:20px;font-weight:600}
+
+    /* Chart + table area */
+    .layout-two{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+    .chart-wrap{padding:14px;border-radius:12px;background:var(--card);border:1px solid rgba(255,255,255,0.02)}
+    .orders{padding:14px;border-radius:12px;background:var(--card);border:1px solid rgba(255,255,255,0.02);height:520px;overflow:auto}
+
+    table{width:100%;border-collapse:collapse;font-size:14px}
+    th,td{padding:10px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.02)}
+    th{color:var(--muted);font-weight:600}
+
+    .badge{display:inline-block;padding:6px 8px;border-radius:999px;font-weight:600;font-size:12px}
+    .badge.pending{background:rgba(255,107,53,0.12);color:var(--accent)}
+    .badge.delivered{background:rgba(22,163,74,0.12);color:var(--success)}
+    .badge.cancel{background:rgba(220,38,38,0.08);color:#ff6b6b}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(4,6,12,0.6);display:flex;align-items:center;justify-content:center;z-index:40}
+    .modal{width:760px;background:#071222;padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+
+    /* responsive */
+    @media (max-width:980px){.app{grid-template-columns:1fr} .sidebar{display:none}.grid{grid-template-columns:repeat(2,1fr)} .layout-two{grid-template-columns:1fr}}
+    @media (max-width:600px){.grid{grid-template-columns:1fr}}
+
+    /* small utilities */
+    .muted{color:var(--muted)}
+    .right{margin-left:auto}
+    .btn{padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">SG</div>
+        <div>
+          <h1>SG paradise</h1>
+          <div class="muted" style="font-size:12px">Food Delivery Admin</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#" class="active">Dashboard</a>
+        <a href="#">Orders</a>
+        <a href="#">Restaurants</a>
+        <a href="#">Drivers</a>
+        <a href="#">Menu Items</a>
+        <a href="#">Customers</a>
+        <a href="#">Settings</a>
+      </nav>
+      <div style="position:absolute;bottom:18px;left:18px;font-size:13px;color:var(--muted)">v1.0 • © SG paradise</div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div style="display:flex;gap:12px;align-items:center">
+          <div class="search">
+            <svg width="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input id="globalSearch" placeholder="Search orders, customers, restaurants..." />
+          </div>
+          <button class="btn" id="newOrderBtn">+ New order</button>
+        </div>
+        <div class="user">
+          <div class="muted" style="font-size:13px;text-align:right">Welcome back,<br/><strong>Admin</strong></div>
+          <div class="avatar">A</div>
+        </div>
+      </div>
+
+      <section class="grid">
+        <div class="card">
+          <h3>Total Orders</h3>
+          <p id="statOrders">—</p>
+          <div class="muted" style="font-size:12px;margin-top:6px">Past 30 days</div>
+        </div>
+        <div class="card">
+          <h3>Revenue</h3>
+          <p id="statRevenue">—</p>
+          <div class="muted" style="font-size:12px;margin-top:6px">Past 30 days</div>
+        </div>
+        <div class="card">
+          <h3>Active Drivers</h3>
+          <p id="statDrivers">—</p>
+          <div class="muted" style="font-size:12px;margin-top:6px">Online right now</div>
+        </div>
+        <div class="card">
+          <h3>Avg Delivery Time</h3>
+          <p id="statTime">—</p>
+          <div class="muted" style="font-size:12px;margin-top:6px">Minutes</div>
+        </div>
+      </section>
+
+      <section class="layout-two">
+        <div>
+          <div class="chart-wrap card">
+            <h3 style="margin:0 0 8px 0">Orders Trend</h3>
+            <canvas id="ordersChart" height="140"></canvas>
+          </div>
+
+          <div style="margin-top:16px;" class="chart-wrap card">
+            <h3 style="margin:0 0 8px 0">Top Restaurants</h3>
+            <ul id="topRestaurants" style="list-style:none;padding:0;margin:0">
+              <!-- filled by JS -->
+            </ul>
+          </div>
+        </div>
+
+        <div class="orders card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <h3 style="margin:0">Recent Orders</h3>
+            <div class="right muted" style="font-size:13px">Showing <span id="showingCount">0</span></div>
+          </div>
+
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <select id="statusFilter" class="ghost" style="padding:8px;border-radius:8px">
+              <option value="all">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="delivered">Delivered</option>
+              <option value="cancel">Canceled</option>
+            </select>
+            <button class="ghost" id="exportCsv">Export CSV</button>
+            <div class="muted right" style="margin-left:auto">Auto refresh: <span id="autoRefresh">on</span></div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Restaurant</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>ETA</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ordersTable">
+              <!-- rows injected -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal placeholder -->
+  <div id="modalRoot" style="display:none"></div>
+
+  <script>
+    // --- Sample data (replace with real API calls) ---
+    const sampleOrders = [
+      {id:'SG1001', customer:'Ravi Kumar', restaurant:'Spice House', total: 420, status:'pending', eta:'18:12', items:['Butter Chicken','Naan']},
+      {id:'SG1002', customer:'Maya Patel', restaurant:'Green Bowl', total: 320, status:'delivered', eta:'17:05', items:['Quinoa Salad']},
+      {id:'SG1003', customer:'Arjun Singh', restaurant:'Noodle Corner', total: 199, status:'pending', eta:'18:40', items:['Chicken Ramen']},
+      {id:'SG1004', customer:'Priya Rao', restaurant:'Dosa Delight', total: 149, status:'delivered', eta:'16:30', items:['Masala Dosa']},
+      {id:'SG1005', customer:'Sameer Ali', restaurant:'Spice House', total: 560, status:'cancel', eta:'—', items:['Lamb Biryani']},
+      {id:'SG1006', customer:'Nisha Verma', restaurant:'Green Bowl', total: 280, status:'pending', eta:'18:20', items:['Paneer Wrap']},
+    ];
+
+    // computed stats
+    function computeStats(data){
+      const totalOrders = data.length;
+      const revenue = data.reduce((s,o)=>s+o.total,0);
+      const activeDrivers = Math.max(5, Math.round(totalOrders/2));
+      const avgTime = 25; // static
+      return {totalOrders,revenue,activeDrivers,avgTime};
+    }
+
+    function formatCurrency(n){return '₹'+n.toLocaleString('en-IN')}
+
+    // render stats
+    function renderStats(){
+      const s = computeStats(sampleOrders);
+      document.getElementById('statOrders').innerText = s.totalOrders;
+      document.getElementById('statRevenue').innerText = formatCurrency(s.revenue);
+      document.getElementById('statDrivers').innerText = s.activeDrivers;
+      document.getElementById('statTime').innerText = s.avgTime+' min';
+    }
+
+    // render orders table
+    function renderOrders(filterStatus='all', query=''){
+      const tbody = document.getElementById('ordersTable'); tbody.innerHTML='';
+      let rows = sampleOrders.filter(o=> filterStatus==='all' ? true : o.status===filterStatus );
+      if(query){ const q = query.toLowerCase(); rows = rows.filter(o=> o.id.toLowerCase().includes(q) || o.customer.toLowerCase().includes(q) || o.restaurant.toLowerCase().includes(q)) }
+      document.getElementById('showingCount').innerText = rows.length;
+      rows.forEach(o=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${o.id}</td>
+          <td>${o.customer}</td>
+          <td>${o.restaurant}</td>
+          <td>${formatCurrency(o.total)}</td>
+          <td><span class="badge ${o.status}">${o.status}</span></td>
+          <td>${o.eta}</td>
+          <td style="text-align:right"><button class="ghost" onclick='openOrder("${o.id}")'>View</button></td>
+        `;
+        tbody.appendChild(tr);
+      })
+      document.getElementById('showingCount').innerText = rows.length;
+    }
+
+    // top restaurants
+    function renderTopRestaurants(){
+      const el = document.getElementById('topRestaurants'); el.innerHTML='';
+      const counts = {};
+      sampleOrders.forEach(o=> counts[o.restaurant] = (counts[o.restaurant]||0)+1);
+      const arr = Object.keys(counts).map(k=>({name:k,count:counts[k]})).sort((a,b)=>b.count-a.count);
+      arr.forEach(r=>{
+        const li = document.createElement('li');
+        li.style.padding='8px 0';
+        li.innerHTML = `<strong>${r.name}</strong> <span class="muted" style="float:right">${r.count} orders</span>`;
+        el.appendChild(li);
+      })
+    }
+
+    // Chart
+    let ordersChart;
+    function renderChart(){
+      const ctx = document.getElementById('ordersChart').getContext('2d');
+      const labels = ['7 days ago','6','5','4','3','2','Today'];
+      const data = [12,18,9,22,19,25,16];
+      if(ordersChart) ordersChart.destroy();
+      ordersChart = new Chart(ctx, {
+        type:'line',
+        data:{labels, datasets:[{label:'Orders', data, fill:true, tension:0.3, backgroundColor:'rgba(255,107,53,0.08)', borderColor:'rgba(255,107,53,0.9)', pointRadius:3}]},
+        options:{responsive:true,plugins:{legend:{display:false}}}
+      })
+    }
+
+    // open order modal
+    function openOrder(id){
+      const order = sampleOrders.find(o=>o.id===id);
+      if(!order) return;
+      const modalRoot = document.getElementById('modalRoot');
+      modalRoot.style.display='block';
+      modalRoot.innerHTML = `
+        <div class='modal-backdrop' onclick='closeModal()'>
+          <div class='modal' onclick='event.stopPropagation()'>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h3>Order ${order.id}</h3>
+              <button onclick='closeModal()' class='ghost'>Close</button>
+            </div>
+            <div style='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px'>
+              <div>
+                <p><strong>Customer:</strong> ${order.customer}</p>
+                <p><strong>Restaurant:</strong> ${order.restaurant}</p>
+                <p><strong>Status:</strong> <span class='badge ${order.status}'>${order.status}</span></p>
+                <p><strong>ETA:</strong> ${order.eta}</p>
+                <p><strong>Total:</strong> ${formatCurrency(order.total)}</p>
+              </div>
+              <div>
+                <p><strong>Items</strong></p>
+                <ul>${order.items.map(i=>`<li>${i}</li>`).join('')}</ul>
+              </div>
+            </div>
+            <div style='margin-top:12px;text-align:right'>
+              <button class='btn' onclick='markDelivered("${order.id}")'>Mark Delivered</button>
+              <button class='ghost' style='margin-left:8px' onclick='cancelOrder("${order.id}")'>Cancel</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    function closeModal(){ document.getElementById('modalRoot').style.display='none'; document.getElementById('modalRoot').innerHTML=''; }
+
+    function markDelivered(id){ const o = sampleOrders.find(x=>x.id===id); if(o){ o.status='delivered'; renderAll(); closeModal(); } }
+    function cancelOrder(id){ const o = sampleOrders.find(x=>x.id===id); if(o){ o.status='cancel'; renderAll(); closeModal(); } }
+
+    // Export CSV helper
+    function exportCSV(){
+      const rows = [['Order ID','Customer','Restaurant','Total','Status','ETA']];
+      sampleOrders.forEach(o=> rows.push([o.id,o.customer,o.restaurant,o.total,o.status,o.eta]));
+      const csv = rows.map(r=>r.map(cell=>`"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv],{type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'sg_paradise_orders.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+
+    // initial render
+    function renderAll(){ renderStats(); renderOrders(document.getElementById('statusFilter').value, document.getElementById('globalSearch').value); renderTopRestaurants(); renderChart(); }
+
+    // events
+    document.getElementById('statusFilter').addEventListener('change', ()=> renderOrders(document.getElementById('statusFilter').value, document.getElementById('globalSearch').value));
+    document.getElementById('globalSearch').addEventListener('input', (e)=> renderOrders(document.getElementById('statusFilter').value, e.target.value));
+    document.getElementById('exportCsv').addEventListener('click', exportCSV);
+    document.getElementById('newOrderBtn').addEventListener('click', ()=> alert('This demo creates a new sample order for preview.'));
+
+    // simulate auto update every 30s (demo only)
+    let auto = true;
+    setInterval(()=>{
+      if(!auto) return; // toggle by developer
+      // demo: randomly add small variations
+      const rnd = Math.random();
+      if(rnd>0.8){
+        // add fake order
+        const id = 'SG'+(1000+Math.floor(Math.random()*900));
+        sampleOrders.unshift({id, customer:'Guest', restaurant:'Quick Bites', total: Math.floor(100+Math.random()*600), status:'pending', eta:'19:'+Math.floor(Math.random()*60).toString().padStart(2,'0'), items:['Item A']});
+        // keep only 50
+        if(sampleOrders.length>50) sampleOrders.pop();
+        renderAll();
+      }
+    },30000);
+
+    // small helpers
+    window.openOrder = openOrder; window.markDelivered = markDelivered; window.cancelOrder = cancelOrder;
+
+    // start
+    renderAll();
+  </script>
+</body>
+</html>
